@@ -6,18 +6,27 @@ let flashAbortFlag = false;
 
 // Nama file .bin default yang kamu upload ke GitHub (sejajar dengan index.html)
 const DEFAULT_BIN_URLS = {
-  esp32: "./esp32.bin",
-  esp32s3: "./esp32s3.bin"
+  x2: "./dariyan_x2.bin",
+  x2n: "./dariyan_x2n.bin",
+  x3bldc: "./dariyan_x3_bldc.bin"
+};
+
+const BOARD_LABELS = {
+  x2: "ESP32 (Dariyan-X2)",
+  x2n: "ESP32 (Dariyan-X2N)",
+  x3bldc: "ESP32S3 (Dariyan-X3 BLDC)"
 };
 
 export function initFlasher({ $, log, showToast, notifyStorageDone, getPort, disconnectPort }) {
   function updateFlashBoardNote() {
     const chip = $("flashChipSelect").value;
     const note = $("flashBoardNote");
-    if (chip === "esp32s3") {
-      note.innerHTML = 'Target <strong>ESP32-S3</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader/partisi. Jika auto-reset gagal masuk bootloader, tahan tombol <code>BOOT</code> lalu tekan <code>RESET/EN</code> sekali.';
+    if (chip === "x3bldc") {
+      note.innerHTML = 'Target <strong>ESP32S3 (Dariyan-X3 BLDC)</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader/partisi. Jika auto-reset gagal masuk bootloader, tahan tombol <code>BOOT</code> lalu tekan <code>RESET/EN</code> sekali.';
+    } else if (chip === "x2n") {
+      note.innerHTML = 'Target <strong>ESP32 (Dariyan-X2N)</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader maupun data NVS/Preferences. Pastikan board sudah pernah diisi program dari Arduino IDE minimal sekali.';
     } else {
-      note.innerHTML = 'Target <strong>ESP32</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader maupun data NVS/Preferences. Pastikan board sudah pernah diisi program dari Arduino IDE minimal sekali.';
+      note.innerHTML = 'Target <strong>ESP32 (Dariyan-X2)</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader maupun data NVS/Preferences. Pastikan board sudah pernah diisi program dari Arduino IDE minimal sekali.';
     }
   }
 
@@ -60,12 +69,13 @@ export function initFlasher({ $, log, showToast, notifyStorageDone, getPort, dis
     if (!("serial" in navigator)) return showToast("Browser Tidak Didukung", "Gunakan Chrome atau Edge.", "warn");
 
     const targetChip = $("flashChipSelect").value;
+    const targetLabel = BOARD_LABELS[targetChip] || targetChip.toUpperCase();
     const flashSource = $("flashSourceSelect").value;
     let data = "";
 
     if (flashSource === "default") {
       const binUrl = DEFAULT_BIN_URLS[targetChip];
-      log(`[FLASH] Mengunduh firmware default: ${binUrl}...`);
+      log(`[FLASH] Mengunduh firmware default (${targetLabel}): ${binUrl}...`);
       try {
         data = await urlToBinaryString(binUrl);
       } catch (err) {
@@ -104,7 +114,7 @@ export function initFlasher({ $, log, showToast, notifyStorageDone, getPort, dis
       });
 
       const chipName = await loader.main();
-      log(`[FLASH] Chip terdeteksi: ${chipName} (target UI: ${targetChip.toUpperCase()})`);
+      log(`[FLASH] Chip terdeteksi: ${chipName} (target UI: ${targetLabel})`);
 
       const totalBytes = data.length;
       await loader.writeFlash({
@@ -128,7 +138,7 @@ export function initFlasher({ $, log, showToast, notifyStorageDone, getPort, dis
       await loader.hardReset();
       $("flashStatusBadge").textContent = "Selesai";
       $("flashStatusBadge").className = "badge ok";
-      await notifyStorageDone(`Flash ${targetChip.toUpperCase()} (${totalBytes} bytes) selesai.`);
+      await notifyStorageDone(`Flash ${targetLabel} (${totalBytes} bytes) selesai.`);
     } catch (err) {
       log(`[FLASH ERR] ${err.message || err}`);
       $("flashStatusBadge").textContent = "Gagal";
