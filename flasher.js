@@ -22,7 +22,7 @@ export function initFlasher({ $, log, showToast, notifyStorageDone, getPort, dis
     const chip = $("flashChipSelect").value;
     const note = $("flashBoardNote");
     if (chip === "x3bldc") {
-      note.innerHTML = 'Target <strong>ESP32S3 (Dariyan-X3 BLDC)</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader maupun data NVS/Preferences. Pastikan board sudah pernah diisi program dari Arduino IDE minimal sekali. Dengan pengaturan Partition Scheme: "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)" dan USB CDC On Boot: "Enabled"';
+      note.innerHTML = 'Target <strong>ESP32S3 (Dariyan-X3 BLDC)</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader maupun data NVS/Preferences. Pastikan board sudah pernah diisi program dari Arduino IDE minimal sekali. Dengan pengaturan Partition Scheme: "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)"';
     } else if (chip === "x2n") {
       note.innerHTML = 'Target <strong>ESP32 (Dariyan-X2N)</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader maupun data NVS/Preferences. Pastikan board sudah pernah diisi program dari Arduino IDE minimal sekali. Dengan pengaturan Partition Scheme: "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)"';
     } else {
