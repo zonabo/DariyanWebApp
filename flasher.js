@@ -4,7 +4,7 @@ import { ESPLoader, Transport } from "https://unpkg.com/esptool-js@0.4.5/bundle.
 const APP_FLASH_OFFSET = 0x10000;
 let flashAbortFlag = false;
 
-// Nama file .bin default yang kamu upload ke GitHub (sejajar dengan index.html)
+// Nama file .bin default yang di-upload ke GitHub (sejajar dengan index.html)
 const DEFAULT_BIN_URLS = {
   x3bldc: "./dariyan_x3_bldc.bin",
   x2n: "./dariyan_x2n.bin",
