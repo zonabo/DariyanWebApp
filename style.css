@@ -39,10 +39,12 @@ td select { padding:4px 6px; font-size:12px; }
 
 /* Layout 5 kolom vertikal (kiri -> kanan) */
 .columns-board { display:grid; grid-template-columns:repeat(5, minmax(220px, 1fr)); gap:10px; margin-top:10px; overflow-x:auto; }
+.col-pane { display:flex; flex-direction:column; gap:10px; min-width:0; }
 .col-group { background:#111c30; border:1px solid #334155; border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:8px; }
 .col-header { display:flex; align-items:center; justify-content:space-between; padding:6px 8px; border-radius:6px; color:#f8fafc; font-weight:800; font-size:12px; letter-spacing:.5px; }
 .col-header.main { background:#0284c7; }
 .col-header.dist { background:#059669; }
+.col-header.line { background:#0891b2; }
 .col-header.more { background:#7c3aed; }
 .col-stack { display:flex; flex-direction:column; gap:7px; }
 
@@ -94,6 +96,8 @@ td select { padding:4px 6px; font-size:12px; }
 .bb-cat-actsub { background:#15803d; }
 .bb-cat-dist { background:#d97706; }
 .bb-cat-distsub { background:#b45309; }
+.bb-cat-line { background:#0891b2; }
+.bb-cat-linesub { background:#0e7490; }
 .bb-cat-more { background:#7c3aed; }
 
 .bb-workspace {
