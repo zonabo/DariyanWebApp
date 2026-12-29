@@ -6,15 +6,17 @@ let flashAbortFlag = false;
 
 // Nama file .bin default yang kamu upload ke GitHub (sejajar dengan index.html)
 const DEFAULT_BIN_URLS = {
-  x2: "./dariyan_x2.bin",
+  x3bldc: "./dariyan_x3_bldc.bin",
   x2n: "./dariyan_x2n.bin",
-  x3bldc: "./dariyan_x3_bldc.bin"
+  x2sh110x: "./dariyan_x2_sh110x.bin",
+  x2ssd1306: "./dariyan_x2_ssd1306.bin"
 };
 
 const BOARD_LABELS = {
-  x2: "ESP32 (Dariyan-X2)",
-  x2n: "ESP32 (Dariyan-X2N)",
-  x3bldc: "ESP32S3 (Dariyan-X3 BLDC)"
+  x3bldc: "ESP32S3 (Dariyan-X3 BLDC)",
+  x2n: "ESP32 (Dariyan X2N)",
+  x2sh110x: "ESP32 (Dariyan-X2 SH110X)",
+  x2ssd1306: "ESP32 (Dariyan-X2 SSD1306)"
 };
 
 export function initFlasher({ $, log, showToast, notifyStorageDone, getPort, disconnectPort }) {
@@ -22,11 +24,13 @@ export function initFlasher({ $, log, showToast, notifyStorageDone, getPort, dis
     const chip = $("flashChipSelect").value;
     const note = $("flashBoardNote");
     if (chip === "x3bldc") {
-      note.innerHTML = 'Target <strong>ESP32S3 (Dariyan-X3 BLDC)</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader maupun data NVS/Preferences. Pastikan board sudah pernah diisi program dari Arduino IDE minimal sekali. Dengan pengaturan Partition Scheme: "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)"';
+      note.innerHTML = 'Target <strong>ESP32S3 (Dariyan-X3 BLDC)</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader maupun data NVS/Preferences. Pastikan board sudah pernah diisi program dari Arduino IDE minimal sekali. Dengan pengaturan Partition Scheme: "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)" dan USB CDC On Boot: "Enabled"';
     } else if (chip === "x2n") {
-      note.innerHTML = 'Target <strong>ESP32 (Dariyan-X2N)</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader maupun data NVS/Preferences. Pastikan board sudah pernah diisi program dari Arduino IDE minimal sekali. Dengan pengaturan Partition Scheme: "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)"';
+      note.innerHTML = 'Target <strong>ESP32 (Dariyan X2N)</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader maupun data NVS/Preferences. Pastikan board sudah pernah diisi program dari Arduino IDE minimal sekali. Dengan pengaturan Partition Scheme: "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)"';
+    } else if (chip === "x2sh110x") {
+      note.innerHTML = 'Target <strong>ESP32 (Dariyan-X2 SH110X)</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader maupun data NVS/Preferences. Pastikan board sudah pernah diisi program dari Arduino IDE minimal sekali. Dengan pengaturan Partition Scheme: "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)"';
     } else {
-      note.innerHTML = 'Target <strong>ESP32 (Dariyan-X2)</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader maupun data NVS/Preferences. Pastikan board sudah pernah diisi program dari Arduino IDE minimal sekali. Dengan pengaturan Partition Scheme: "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)"';
+      note.innerHTML = 'Target <strong>ESP32 (Dariyan-X2 SSD1306)</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader maupun data NVS/Preferences. Pastikan board sudah pernah diisi program dari Arduino IDE minimal sekali. Dengan pengaturan Partition Scheme: "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)"';
     }
   }
 
