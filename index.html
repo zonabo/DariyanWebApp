@@ -51,6 +51,7 @@
             <div class="bb-pal-item bb-cat-dist" draggable="true" data-bb-pal="distA">Distance A</div>
             <div class="bb-pal-item bb-cat-dist" draggable="true" data-bb-pal="distB">Distance B</div>
             <div class="bb-pal-item bb-cat-dist" draggable="true" data-bb-pal="distC">Distance C</div>
+            <div class="bb-pal-item bb-cat-line" draggable="true" data-bb-pal="line">Line</div>
           </div>
 
           <div class="bb-pal-group">
@@ -77,10 +78,13 @@
           </div>
 
           <div class="bb-pal-group">
+            <div class="bb-pal-title">Sub-Blok Line</div>
+            <div class="bb-pal-item bb-cat-linesub" draggable="true" data-bb-pal="line:sensitifityPlan">Sensitifity</div>
+            <div class="bb-pal-item bb-cat-linesub" draggable="true" data-bb-pal="line:optionPlan">Option</div>
+          </div>
+
+          <div class="bb-pal-group">
             <div class="bb-pal-title">More</div>
-            <div class="bb-pal-item bb-cat-more" draggable="true" data-bb-pal="more:linePlan">Line</div>
-            <div class="bb-pal-item bb-cat-more" draggable="true" data-bb-pal="more:sensitifityPlan">Sensitifity</div>
-            <div class="bb-pal-item bb-cat-more" draggable="true" data-bb-pal="more:optionPlan">Option</div>
             <div class="bb-pal-item bb-cat-more" draggable="true" data-bb-pal="more:gripperPlan">Gripper</div>
             <div class="bb-pal-item bb-cat-more" draggable="true" data-bb-pal="more:fanPlan">Fan</div>
             <div class="bb-pal-item bb-cat-more" draggable="true" data-bb-pal="more:readmirrorPlan">Readmirror</div>
@@ -154,7 +158,7 @@
         </div>
 
         <div class="flash-note" id="flashBoardNote">
-          Target <strong>ESP32</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader maupun data NVS/Preferences. Pastikan board sudah pernah diisi program dari Arduino IDE minimal sekali.
+          Target <strong>ESP32S3 (Dariyan-X3 BLDC)</strong>: Hanya menulis file aplikasi <code>.bin</code> di offset <code>0x10000</code> tanpa menghapus bootloader maupun data NVS/Preferences. Pastikan board sudah pernah diisi program dari Arduino IDE minimal sekali. Dengan pengaturan Partition Scheme: "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)" dan USB CDC On Boot: "Enabled"
         </div>
 
         <div class="flash-row">
