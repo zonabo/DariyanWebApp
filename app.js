@@ -209,6 +209,8 @@ function isPlanConfigured(p) {
   const kode = getStringKode(p.stringPlan);
   if (kode !== 4) return true;
   if (p.linePlan > 0) return true;
+  if (p.sensitifityPlan !== 0) return true;
+  if (p.optionPlan !== 0) return true;
   if (p.gripperPlan < 10) return true;
   if (p.fanPlan === 1) return true;
   if (p.driftPlan > 0) return true;
@@ -283,8 +285,8 @@ const FIELD_LABELS = {
   linePlan: "Line", sensitifityPlan: "Sensitifity", optionPlan: "Option", gripperPlan: "Gripper", fanPlan: "Fan", readmirrorPlan: "Readmirror"
 };
 
-const MORE_ORDER = ["linePlan","sensitifityPlan","optionPlan","gripperPlan","fanPlan","readmirrorPlan"];
-const TYPE_RANK = { string: 0, action: 1, distA: 2, distB: 3, distC: 4, more: 5 };
+const MORE_ORDER = ["gripperPlan","fanPlan","readmirrorPlan"];
+const TYPE_RANK = { string: 0, action: 1, distA: 2, distB: 3, distC: 4, line: 5, more: 6 };
 
 function sortPlanItems(bp) {
   bp.items.sort((a, b) => {
@@ -303,7 +305,12 @@ const PLAN_COLUMNS = [
   { title: "Distance A", cls: "dist", distIdx: 0, keys: ["distancePlan_0","distancePlanby_0","speedPlan_0","throttlePlan_0","scanPlan_0","positionPlan_0","pidPlan_0","autonversPlan_0"] },
   { title: "Distance B", cls: "dist", distIdx: 1, keys: ["distancePlan_1","distancePlanby_1","speedPlan_1","throttlePlan_1","scanPlan_1","positionPlan_1","pidPlan_1","autonversPlan_1"] },
   { title: "Distance C", cls: "dist", distIdx: 2, keys: ["distancePlan_2","distancePlanby_2","speedPlan_2","throttlePlan_2","scanPlan_2","positionPlan_2","pidPlan_2","autonversPlan_2"] },
-  { title: "More", cls: "more", keys: ["linePlan","sensitifityPlan","optionPlan","gripperPlan","fanPlan","readmirrorPlan"] }
+  {
+    groups: [
+      { title: "Line", cls: "line", isLineGroup: true, keys: ["linePlan","sensitifityPlan","optionPlan"] },
+      { title: "More", cls: "more", keys: ["gripperPlan","fanPlan","readmirrorPlan"] }
+    ]
+  }
 ];
 
 const META_KEYS = ["planke","setPlan","cpke","lastPlan","lastAction","stopAfter"];
@@ -592,6 +599,14 @@ function compileBlockPlanToData(bp) {
         const fullKey = `${sub.baseKey}_${idx}`;
         p[fullKey] = snap(fullKey, sub.val);
       }
+    } else if (it.type === "line") {
+      p.linePlan = snap("linePlan", it.val);
+      if (p.linePlan === 0) {
+        p.sensitifityPlan = 0;
+        p.optionPlan = 0;
+      } else {
+        for (const sub of it.subs || []) p[sub.key] = snap(sub.key, sub.val);
+      }
     }
   }
   return p;
@@ -677,6 +692,12 @@ function buildBlockForPlanIndex(i) {
     if (dVal > 0 || subs.length > 0) {
       items.push({ type, val: dVal, subs });
     }
+  }
+  if (p.linePlan !== 0) {
+    const lineSubs = [];
+    if (p.sensitifityPlan !== def.sensitifityPlan) lineSubs.push({ key: "sensitifityPlan", val: p.sensitifityPlan });
+    if (p.optionPlan !== def.optionPlan) lineSubs.push({ key: "optionPlan", val: p.optionPlan });
+    items.push({ type: "line", val: p.linePlan, subs: lineSubs });
   }
   for (const k of MORE_ORDER) {
     if (p[k] !== def[k]) items.push({ type: "more", key: k, val: p[k] });
@@ -853,14 +874,25 @@ function updateUnitBadges(p) {
   });
 }
 
+function renderColumnGroup(col, p, mirror) {
+  const distIdx = col.distIdx;
+  const hideDistExtras = distIdx !== undefined && p[`distancePlan_${distIdx}`] === 0;
+  const hideLineExtras = Boolean(col.isLineGroup) && p.linePlan === 0;
+  const stackHtml = col.keys.map((k, i) => {
+    const isHidden = (hideDistExtras && i >= 2) || (hideLineExtras && (k === "sensitifityPlan" || k === "optionPlan"));
+    return renderFieldCard(k, p, mirror, isHidden);
+  }).join("");
+  return `<div class="col-group"><div class="col-header ${col.cls}">${col.title}</div><div class="col-stack">${stackHtml}</div></div>`;
+}
+
 function renderAllPlanColumns() {
   const wrap = $("allPlanColumns");
   const p = plans[curPlan], mirror = Boolean(p.readmirrorPlan);
   wrap.innerHTML = PLAN_COLUMNS.map(col => {
-    const distIdx = col.distIdx;
-    const hideExtras = distIdx !== undefined && p[`distancePlan_${distIdx}`] === 0;
-    const stackHtml = col.keys.map((k, i) => renderFieldCard(k, p, mirror, hideExtras && i >= 2)).join("");
-    return `<div class="col-group"><div class="col-header ${col.cls}">${col.title}</div><div class="col-stack">${stackHtml}</div></div>`;
+    if (Array.isArray(col.groups)) {
+      return `<div class="col-pane">${col.groups.map(g => renderColumnGroup(g, p, mirror)).join("")}</div>`;
+    }
+    return renderColumnGroup(col, p, mirror);
   }).join("");
   bindStringPicker(wrap, "pf", (val) => { p.stringPlan = val; syncPlanToBlockBuilder(curPlan, true); renderAllPlanColumns(); });
   const balTrack = $("balTrack");
@@ -925,6 +957,15 @@ function renderAllPlanColumns() {
   wrap.querySelectorAll("select[data-pf]").forEach(el => el.addEventListener("change", () => {
     const k = el.dataset.pf, nextVal = snap(k, el.value);
     if (k === "actionPlan") { const prevVal = p.actionPlan; p.actionPlan = nextVal; if (nextVal !== prevVal) { applyActionDefaultPreset(p, nextVal); syncPlanToBlockBuilder(curPlan, true); renderAllPlanColumns(); } }
+    else if (k === "linePlan") {
+      p.linePlan = nextVal;
+      if (nextVal === 0) {
+        p.sensitifityPlan = 0;
+        p.optionPlan = 0;
+      }
+      syncPlanToBlockBuilder(curPlan, true);
+      renderAllPlanColumns();
+    }
     else if (k === "driftPlanby") { if (p.actionPlan === 0 && nextVal !== 0) { p.driftPlanby = 0; el.value = "0"; updateUnitBadges(p); showToast("Info Encoder", "Aksi No Action tidak bisa menggunakan encoder.", "warn"); } else { p.driftPlanby = nextVal; syncPlanToBlockBuilder(curPlan, true); renderAllPlanColumns(); } }
     else if (k.startsWith("distancePlanby_")) { const idx = k.split("_")[1]; if (p[`speedPlan_${idx}`] <= 0 && nextVal !== 0) { p[k] = 0; el.value = "0"; updateUnitBadges(p); showToast("Info Encoder", "Speed 0 atau di bawahnya tidak bisa menggunakan selain timer. Distance by dikembalikan ke timer.", "warn"); syncPlanToBlockBuilder(curPlan, true); renderAllPlanColumns(); } else { p[k] = nextVal; syncPlanToBlockBuilder(curPlan, true); renderAllPlanColumns(); } }
     else { p[k] = nextVal; syncPlanToBlockBuilder(curPlan, true); if (k === "readmirrorPlan") renderAllPlanColumns(); }
@@ -1019,6 +1060,15 @@ function renderBlockBuilder() {
         }).join("") : `<span class="puz-sub-hint">+ sub Dist</span>`;
         return `<div class="puz-block bb-cat-dist"><div class="puz-head"><span>${title}</span><input type="text" inputmode="numeric" style="width:58px;" data-bb-dist="${pPos}:${iPos}" value="${isNoSkip ? "No Skip" : dispDist}" /><span class="puz-unit" data-bb-dist-unit="${pPos}:${iPos}">${dUnit || "-"}</span>${it.type === "distC" ? `<button type="button" class="mini-btn" style="padding:1px 5px;font-size:10px;" data-bb-noskip="${pPos}:${iPos}">NS</button>` : ""}<button type="button" class="bb-x" data-bb-del-item="${pPos}:${iPos}">x</button></div><div class="puz-sub-body" data-bb-drop-dist="${pPos}:${iPos}">${subsHtml}</div></div>`;
       }
+      if (it.type === "line") {
+        const subsHtml = (it.subs || []).length
+          ? it.subs.map((sub, sPos) => {
+              const lbl = FIELD_LABELS[sub.key] || sub.key;
+              return `<div class="puz-sub-item bb-cat-linesub"><span>${lbl}</span>${renderBbInput(sub.key, sub.val, mirror, `data-bb-sub="${pPos}:${iPos}:${sPos}"`, compiled)}<button type="button" class="bb-x" data-bb-del-sub="${pPos}:${iPos}:${sPos}">x</button></div>`;
+            }).join("")
+          : (it.val === 0 ? `<span class="puz-sub-hint">Last Command</span>` : `<span class="puz-sub-hint">+ sub Line</span>`);
+        return `<div class="puz-block bb-cat-line"><div class="puz-head"><span>Line</span><select data-bb-line="${pPos}:${iPos}">${LINE_OPTS.map(([v]) => `<option value="${v}" ${it.val===v?"selected":""}>${formatLine(v)}</option>`).join("")}</select><button type="button" class="bb-x" data-bb-del-item="${pPos}:${iPos}">x</button></div><div class="puz-sub-body" data-bb-drop-line="${pPos}:${iPos}">${subsHtml}</div></div>`;
+      }
       if (it.type === "more") {
         const lbl = FIELD_LABELS[it.key] || it.key;
         return `<div class="puz-block no-subs bb-cat-more"><div class="puz-head"><span>${lbl}</span>${renderBbInput(it.key, it.val, mirror, `data-bb-more="${pPos}:${iPos}"`, compiled)}<button type="button" class="bb-x" data-bb-del-item="${pPos}:${iPos}">x</button></div></div>`;
@@ -1088,8 +1138,20 @@ function renderBlockBuilder() {
     shiftDeletePlan(bp.planIdx);
   }));
 
-  canvas.querySelectorAll("[data-bb-del-item]").forEach(btn => btn.addEventListener("click", () => { const [pPos, iPos] = btn.dataset.bbDelItem.split(":").map(Number); bbPlans[pPos].items.splice(iPos, 1); playSfx("delete"); syncBlocksToStorage(); renderBlockBuilder(); }));
-  canvas.querySelectorAll("[data-bb-del-sub]").forEach(btn => btn.addEventListener("click", () => { const [pPos, iPos, sPos] = btn.dataset.bbDelSub.split(":").map(Number); bbPlans[pPos].items[iPos].subs.splice(sPos, 1); playSfx("delete"); syncBlocksToStorage(); renderBlockBuilder(); }));
+  canvas.querySelectorAll("[data-bb-del-item]").forEach(btn => btn.addEventListener("click", () => {
+    const [pPos, iPos] = btn.dataset.bbDelItem.split(":").map(Number);
+    bbPlans[pPos].items.splice(iPos, 1);
+    playSfx("delete");
+    syncBlocksToStorage();
+    renderBlockBuilder();
+  }));
+  canvas.querySelectorAll("[data-bb-del-sub]").forEach(btn => btn.addEventListener("click", () => {
+    const [pPos, iPos, sPos] = btn.dataset.bbDelSub.split(":").map(Number);
+    bbPlans[pPos].items[iPos].subs.splice(sPos, 1);
+    playSfx("delete");
+    syncBlocksToStorage();
+    renderBlockBuilder();
+  }));
 
   canvas.querySelectorAll("[data-bb-act]").forEach(sel => sel.addEventListener("change", () => {
     const [pPos, iPos] = sel.dataset.bbAct.split(":").map(Number);
@@ -1107,6 +1169,20 @@ function renderBlockBuilder() {
       syncBlocksToStorage();
       renderBlockBuilder();
     }
+  }));
+
+  canvas.querySelectorAll("[data-bb-line]").forEach(sel => sel.addEventListener("change", () => {
+    const [pPos, iPos] = sel.dataset.bbLine.split(":").map(Number);
+    const bp = bbPlans[pPos], it = bp.items[iPos];
+    const nextVal = snap("linePlan", sel.value);
+    it.val = nextVal;
+    if (nextVal === 0) {
+      it.subs = [];
+      plans[bp.planIdx].sensitifityPlan = 0;
+      plans[bp.planIdx].optionPlan = 0;
+    }
+    syncBlocksToStorage();
+    renderBlockBuilder();
   }));
 
   canvas.querySelectorAll("[data-bb-dist]").forEach(inp => {
@@ -1153,6 +1229,7 @@ function renderBlockBuilder() {
     let lastNotifiedZeroSpeed = false;
 
     const commitSubZeroSpeedCheck = (bp, parent, sub) => {
+      if (parent.type === "line") return;
       if (parent.type === "action" && sub.key === "speedactionPlan" && parent.val === 0 && sub.val !== 0) {
         sub.val = 0;
         plans[bp.planIdx].speedactionPlan = 0;
@@ -1202,8 +1279,9 @@ function renderBlockBuilder() {
       const [pPos, iPos, sPos] = el.dataset.bbSub.split(":").map(Number);
       const bp = bbPlans[pPos], parent = bp.items[iPos], sub = parent.subs[sPos];
       const isAct = parent.type === "action";
+      const isLine = parent.type === "line";
       const distIdx = parent.type === "distA" ? 0 : (parent.type === "distB" ? 1 : 2);
-      const fullKey = isAct ? sub.key : `${sub.baseKey}_${distIdx}`;
+      const fullKey = (isAct || isLine) ? sub.key : `${sub.baseKey}_${distIdx}`;
       const compiled = compileBlockPlanToData(bp);
       const nextVal = (el.type === "number" && fullKey === "driftPlan")
         ? fromDisplayVal(fullKey, el.value, compiled)
@@ -1218,7 +1296,7 @@ function renderBlockBuilder() {
         return;
       }
 
-      if (!isAct && sub.baseKey === "distancePlanby" && nextVal !== 0) {
+      if (!isAct && !isLine && sub.baseKey === "distancePlanby" && nextVal !== 0) {
         if (compiled[`speedPlan_${distIdx}`] <= 0) {
           sub.val = 0;
           if (el.tagName === "SELECT") el.value = "0";
@@ -1247,7 +1325,7 @@ function renderBlockBuilder() {
       }
       sub.val = nextVal;
       if (el.type === "number") el.value = toDisplayVal(fullKey, sub.val, compiled);
-      if (el.type === "range" && el.nextElementSibling) el.nextElementSibling.textContent = String(sub.val);
+      if (el.type === "range" && el.nextElementSibling) el.nextElementSibling.textContent = `${sub.val}${fullKey === "sensitifityPlan" ? "%" : ""}`;
 
       syncBlocksToStorage();
       if (checkZeroSpeedOnRelease) {
@@ -1289,7 +1367,7 @@ function renderBlockBuilder() {
       const pLabel = `P:${String(bp.planIdx + 1).padStart(3, "0")}`;
       const srcPlan = hasLoadedData ? plans[bp.planIdx] : defaultPlan();
 
-      if (bbDragToken === "string" || bbDragToken === "action" || bbDragToken === "distA" || bbDragToken === "distB" || bbDragToken === "distC") {
+      if (bbDragToken === "string" || bbDragToken === "action" || bbDragToken === "distA" || bbDragToken === "distB" || bbDragToken === "distC" || bbDragToken === "line") {
         if (bp.items.some(it => it.type === bbDragToken)) {
           log(`Ditolak: ${pLabel} sudah punya blok ${bbDragToken}.`);
           bbDragToken = null;
@@ -1297,6 +1375,7 @@ function renderBlockBuilder() {
         }
         if (bbDragToken === "string") bp.items.push({ type:"string", val: srcPlan.stringPlan });
         else if (bbDragToken === "action") bp.items.push({ type:"action", val: hasLoadedData ? srcPlan.actionPlan : 0, subs:[] });
+        else if (bbDragToken === "line") bp.items.push({ type:"line", val: hasLoadedData ? srcPlan.linePlan : 0, subs:[] });
         else {
           const idx = bbDragToken === "distA" ? 0 : (bbDragToken === "distB" ? 1 : 2);
           bp.items.push({ type:bbDragToken, val: srcPlan[`distancePlan_${idx}`], subs:[] });
@@ -1336,6 +1415,34 @@ function renderBlockBuilder() {
       temp.readmirrorPlan = compileBlockPlanToData(bp).readmirrorPlan;
       applyActionDefaultPreset(temp, parent.val);
       const val = hasLoadedData ? plans[bp.planIdx][key] : temp[key];
+      parent.subs.push({ key, val });
+      bbDragToken = null;
+      playSfx("drop");
+      syncBlocksToStorage();
+      renderBlockBuilder();
+    });
+  });
+
+  canvas.querySelectorAll("[data-bb-drop-line]").forEach(zone => {
+    zone.addEventListener("dragover", e => { e.preventDefault(); e.stopPropagation(); zone.classList.add("drag-over"); });
+    zone.addEventListener("dragleave", () => zone.classList.remove("drag-over"));
+    zone.addEventListener("drop", e => {
+      e.preventDefault(); e.stopPropagation(); zone.classList.remove("drag-over");
+      if (!bbDragToken || !bbDragToken.startsWith("line:")) return;
+      const [pPos, iPos] = zone.dataset.bbDropLine.split(":").map(Number);
+      const bp = bbPlans[pPos], parent = bp.items[iPos], key = bbDragToken.slice(5);
+      if (parent.val === 0) {
+        showToast("Info Line", "Line Last Command tidak bisa ditempel Sensitifity atau Option.", "warn");
+        bbDragToken = null;
+        return;
+      }
+      parent.subs = parent.subs || [];
+      if (parent.subs.some(s => s.key === key)) {
+        log(`Ditolak: ${FIELD_LABELS[key] || key} sudah ada di Line P:${String(bp.planIdx + 1).padStart(3, "0")}.`);
+        bbDragToken = null;
+        return;
+      }
+      const val = hasLoadedData ? plans[bp.planIdx][key] : defaultPlan()[key];
       parent.subs.push({ key, val });
       bbDragToken = null;
       playSfx("drop");
